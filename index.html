@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy New Year Saja</title>
+<meta name="claude:search" content="An animated Christmas tree made of glowing particles with fireworks and a New Year 2027 greeting. Tap the screen to replay.">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;margin:auto}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const W = 360, H = 640, TOP = 430, NAME = "Saja";
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+function fit(){
+  const s = Math.min(innerWidth / W, innerHeight / H), d = devicePixelRatio || 1;
+  cv.style.width = W * s + "px"; cv.style.height = H * s + "px";
+  cv.width = W * s * d; cv.height = H * s * d;
+  g.setTransform(s * d, 0, 0, s * d, 0, 0);
+}
+addEventListener("resize", fit); fit();
+
+const R = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const P = [];  // كل نقطة: x, y, z, لون, حجم, وقت الظهور
+function add(x, y, z, c, s, t){ P.push({x, y, z, c, s, t}); }
+
+// الأغصان: طبقات، كل طبقة مخروط صغير
+for (let k = 0; k < 11; k++){
+  const y = 75 + k * 24, rad = 22 + k * 11;
+  for (let i = 0; i < 180 + k * 75; i++){
+    const a = R(0, 6.283), q = Math.sqrt(Math.random());
+    add(Math.cos(a) * rad * q, y + q * 24 + R(-5, 5), Math.sin(a) * rad * q,
+        pick(["#14532d","#1e7a42","#2f9e5b","#6fbf8a","#0f3d22"]), R(1.2, 2.6), 0.5 + k * 0.33 + R(0, .4));
+  }
+}
+// الشرائط الحلزونية (ذهبي وأحمر)
+for (const [color, phase] of [["#e8c547", 0], ["#d62839", 3.14]]){
+  for (let i = 0; i < 900; i++){
+    const u = i / 900, a = u * 6.283 * 4.5 + phase, y = 88 + u * 245;
+    const r = 20 + u * 115;
+    add(Math.cos(a) * r + R(-2, 2), y + R(-3, 3) + Math.sin(a * 3) * 3, Math.sin(a) * r + R(-2, 2),
+        color, R(1.5, 2.8), 7 + u * 2.5);
+  }
+}
+// الكرات
+for (let i = 0; i < 28; i++){
+  const u = R(.15, 1), a = R(0, 6.283), r = 18 + u * 112;
+  const c = pick(["#e63946","#3a86ff","#ffd166"]), t = 8 + R(0, 2);
+  for (let j = 0; j < 30; j++){
+    const b = R(0, 6.283), q = Math.sqrt(Math.random()) * 5;
+    add(Math.cos(a) * r + Math.cos(b) * q, 85 + u * 245 + Math.sin(b) * q, Math.sin(a) * r, c, 1.8, t);
+  }
+}
+// أرضية الثلج
+for (let i = 0; i < 1800; i++){
+  const a = R(0, 6.283), r = Math.sqrt(Math.random()) * 165;
+  add(Math.cos(a) * r, 372 + R(-4, 6), Math.sin(a) * r,
+      pick(["#dfe7f5","#aab8d8","#c9b8d0","#7f8fb5"]), R(1, 2.2), 4 + R(0, 1));
+}
+// الهدايا
+function gift(cx, cz, w, h, c, rib, t){
+  for (let i = 0; i < 650; i++){
+    let u = R(-1, 1), v = R(0, 1), s = pick([-1, 1]), front = Math.random() < .5;
+    const band = Math.abs(u) < .16 || Math.abs(v - .5) < .09;
+    add(cx + (front ? u : s) * w, 374 - v * h, cz + (front ? s : u) * w, band ? rib : c, 2, t + v * .5);
+  }
+  for (let i = 0; i < 90; i++){  // العقدة
+    const a = R(0, 6.283);
+    add(cx + Math.sin(a) * 11, 374 - h - 4 - Math.abs(Math.sin(a * 2)) * 8, cz + R(-3, 3), rib, 2, t + .6);
+  }
+}
+gift(-30, 130, 20, 36, "#c1121f", "#ffd166", 5);
+gift(65, 105, 17, 30, "#1b7f4b", "#e63946", 5.4);
+gift(-100, 60, 16, 34, "#e5e5e5", "#d62839", 5.8);
+gift(108, 30, 16, 40, "#2453b8", "#e8c547", 6.2);
+
+const snow = Array.from({length: 170}, () => ({x: R(0, W), y: R(0, TOP), v: R(5, 18), s: R(.6, 1.8)}));
+
+function star(t){
+  const x = W / 2, y = 55, r = 24 * Math.min(1, t);
+  g.save();
+  g.shadowColor = "#ffe9a0"; g.shadowBlur = 25 + Math.sin(t * 3) * 8;
+  g.fillStyle = "#f3dc8b"; g.beginPath();
+  for (let i = 0; i < 10; i++){
+    const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r;
+    g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  g.fill(); g.restore();
+}
+
+let start = null, fire = [];
+cv.onclick = () => { start = null; fire = []; };  // المس الشاشة لإعادة العرض
+function frame(now){
+  if (start === null) start = now;
+  const t = (now - start) / 1000, rot = t * .35, cs = Math.cos(rot), sn = Math.sin(rot);
+  g.globalAlpha = 1; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+
+  g.fillStyle = "#fff";
+  snow.forEach((f, i) => {
+    g.globalAlpha = .5;
+    g.fillRect(f.x, (f.y + t * f.v) % TOP, f.s, f.s);
+    if (i < 14){ g.font = "6px monospace"; g.fillText(i % 2 ? "gold" : NAME, f.x, (f.y + t * f.v) % TOP); }
+  });
+
+  // الأبعد يُرسم أولاً
+  const list = [];
+  for (const p of P){
+    if (t < p.t) continue;
+    list.push({p, x: p.x * cs - p.z * sn, z: p.x * sn + p.z * cs});
+  }
+  list.sort((a, b) => a.z - b.z);
+  for (const {p, x, z} of list){
+    const k = 500 / (500 - z), e = Math.min(1, (t - p.t) * 1.5);
+    const tw = Math.random() < .004 ? 2 : 1;  // لمعان
+    g.globalAlpha = e * Math.max(.35, Math.min(1, .7 + z / 250));
+    g.fillStyle = tw > 1 ? "#fff" : p.c;
+    g.fillRect(W / 2 + x * k + (1 - e) * 40 * Math.sin(p.y), 210 + (p.y - 210) * k, p.s * k, p.s * k * tw);
+  }
+  g.globalAlpha = 1;
+  star(t);
+
+  // ألعاب نارية
+  if (t > 10){
+    if (Math.random() < .035){
+      const x = R(50, W - 50), y = R(40, 200), c = pick(["#ffd166","#ff5d8f","#7bdff2","#c8b6ff"]);
+      for (let i = 0; i < 70; i++){
+        const a = R(0, 6.283), v = R(15, 65);
+        fire.push({x, y, c, vx: Math.cos(a) * v, vy: Math.sin(a) * v, born: t});
+      }
+    }
+    fire = fire.filter(f => t - f.born < 1.6);
+    for (const f of fire){
+      const d = t - f.born;
+      g.globalAlpha = 1 - d / 1.6; g.fillStyle = f.c;
+      g.fillRect(f.x + f.vx * d, f.y + f.vy * d + 22 * d * d, 2.2, 2.2);
+    }
+  }
+  // المعايدة
+  g.textAlign = "center";
+  const line = (text, y, font, color, at) => {
+    g.globalAlpha = Math.max(0, Math.min(1, t - at));
+    g.font = font; g.fillStyle = color; g.shadowColor = color; g.shadowBlur = 14;
+    g.fillText(text, W / 2, y);
+  };
+  line("Happy New Year", 450, "italic 34px Georgia, serif", "#f6e7b0", 10);
+  line("2027", 492, "bold 38px Georgia, serif", "#ffd166", 11);
+  line("♥ " + NAME + " ♥", 540, "italic bold 42px Georgia, serif", "#ff7aa2", 12);
+  line("May your year be full of joy,", 580, "15px Georgia, serif", "#ffffff", 13.5);
+  line("love and beautiful dreams ✨", 601, "15px Georgia, serif", "#ffffff", 14);
+  g.shadowBlur = 0; g.globalAlpha = 1; g.textAlign = "left";
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
